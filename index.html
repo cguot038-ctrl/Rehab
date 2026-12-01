@@ -488,6 +488,7 @@ tbody tr:hover td{background:#fafbfd;}
     <div class="nav-grp">
       <div class="nav-lbl">我的工作</div>
       <div class="ni on" onclick="gv('myCases')"><span class="ni-ic">📋</span><span>我的個案</span><span class="nbadge" id="myCasesBadge" style="display:none;background:#e53e3e">0</span></div>
+      <div class="ni" onclick="gv('myRoster')"><span class="ni-ic">👥</span><span>個案名冊</span></div>
       <div class="ni" onclick="gv('myRecord')"><span class="ni-ic">📝</span><span>新增紀錄</span></div>
       <div class="ni" onclick="gv('myHistory')"><span class="ni-ic">🕐</span><span>歷史紀錄</span><span class="nbadge" id="rejBadge" style="display:none;background:var(--rose)">0</span></div>
     </div>
@@ -777,6 +778,12 @@ tbody tr:hover td{background:#fafbfd;}
     <div class="view" id="view-myHistory">
       <div class="phd"><div><h1>歷史服務紀錄</h1></div></div>
       <div id="myHistoryList"></div>
+    </div>
+
+    <!-- STAFF: CASE ROSTER -->
+    <div class="view" id="view-myRoster">
+      <div class="phd"><div><h1>個案名冊</h1><p>依狀態分類檢視服務中、新派案（尚未寫長短期目標）與已結案個案，點擊可查看詳細資料</p></div></div>
+      <div id="myRosterContent"></div>
     </div>
 
   </div><!-- /page -->
@@ -1941,7 +1948,7 @@ function doLogout(){
 // ═══════════════════════════════════════════════════════
 //  ROUTING
 // ═══════════════════════════════════════════════════════
-const titleMap={dash:'總覽儀表板',mgrPats:'個案管理',mgrAssign:'個案分配',mgrApproval:'審核服務紀錄',mgrAllSess:'所有服務紀錄',mgrClosed:'結案個案',mgrReport:'月報表',mgrCsms:'衛福部長照申報匯出',mgrCalendar:'行程管理',mgrAccounts:'帳號管理',patDetail:'個案詳細資料',myCases:'我的個案',myRecord:'新增服務紀錄',myHistory:'歷史服務紀錄'};
+const titleMap={dash:'總覽儀表板',mgrPats:'個案管理',mgrAssign:'個案分配',mgrApproval:'審核服務紀錄',mgrAllSess:'所有服務紀錄',mgrClosed:'結案個案',mgrReport:'月報表',mgrCsms:'衛福部長照申報匯出',mgrCalendar:'行程管理',mgrAccounts:'帳號管理',patDetail:'個案詳細資料',myCases:'我的個案',myRoster:'個案名冊',myRecord:'新增服務紀錄',myHistory:'歷史服務紀錄'};
 const actMap={mgrPats:'<button class="btn btn-navy btn-sm" onclick="om(\'mAddPat\')">＋ 新增個案</button>',mgrAccounts:'<button class="btn btn-navy btn-sm" onclick="om(\'mAddAccount\')">＋ 新增員工帳號</button>',mgrCalendar:'<button class="btn btn-navy btn-sm" onclick="om(\'mAddTodo\')">＋ 待辦</button><button class="btn btn-teal btn-sm" onclick="om(\'mAddEvent\')">＋ 行程</button>'};
 
 async function gv(id){
@@ -1951,7 +1958,7 @@ async function gv(id){
   const isMgr=currentUser?.role==='mgr';
   const nav=isMgr?'#mgrNav':'#staffNav';
   document.querySelectorAll(nav+' .ni').forEach(n=>n.classList.remove('on'));
-  const ids=isMgr?['dash','mgrPats','mgrAssign','mgrApproval','mgrAllSess','mgrClosed','mgrReport','mgrCsms','mgrCalendar','mgrAccounts']:['myCases','myRecord','myHistory'];
+  const ids=isMgr?['dash','mgrPats','mgrAssign','mgrApproval','mgrAllSess','mgrClosed','mgrReport','mgrCsms','mgrCalendar','mgrAccounts']:['myCases','myRoster','myRecord','myHistory'];
   const items=document.querySelectorAll(nav+' .ni');
   const idx=ids.indexOf(id);if(items[idx])items[idx].classList.add('on');
   document.getElementById('tbTitle').textContent=titleMap[id]||id;
@@ -1963,7 +1970,7 @@ async function gv(id){
 //  RENDER DISPATCH
 // ═══════════════════════════════════════════════════════
 async function render(id){
-  const fn={dash:rdDash,mgrPats:rdMgrPats,mgrAssign:rdAssign,mgrApproval:rdApproval,mgrAllSess:rdAllSess,mgrClosed:rdClosed,mgrReport:rdReport,mgrCsms:rdCsmsPage,mgrCalendar:rdCalendar,mgrAccounts:rdAccounts,patDetail:rdPatDetail,myCases:rdMyCases,myRecord:rdMyRecord,myHistory:rdMyHistory}[id];
+  const fn={dash:rdDash,mgrPats:rdMgrPats,mgrAssign:rdAssign,mgrApproval:rdApproval,mgrAllSess:rdAllSess,mgrClosed:rdClosed,mgrReport:rdReport,mgrCsms:rdCsmsPage,mgrCalendar:rdCalendar,mgrAccounts:rdAccounts,patDetail:rdPatDetail,myCases:rdMyCases,myRoster:rdMyRoster,myRecord:rdMyRecord,myHistory:rdMyHistory}[id];
   if(fn) await fn();
   updPendBadge();
   updRejBadge();
@@ -2024,7 +2031,7 @@ let curPatId=null,addGoalPatId=null,addSessPatId=null;
 
 function openPatDetail(pid){
   curPatId=pid;
-  const backView=currentUser?.role==='mgr'?'mgrPats':'myCases';
+  const backView=currentUser?.role==='mgr'?'mgrPats':(document.getElementById('view-myRoster')?.classList.contains('on')?'myRoster':'myCases');
   document.getElementById('detBackBtn').onclick=()=>gv(backView);
   const p=gP(pid);
   document.getElementById('detBreadcrumb').innerHTML=`個案列表 / <span>${p?.name}</span>`;
@@ -2919,6 +2926,88 @@ async function quickAddClosure(pid){
   if(sel && !sel.value){
     renderInlineClosureForm(pid);
   }
+}
+
+
+function hasAnyGoalWritten(p){
+  const hasShort = !!(p?.shortGoal && ((p.shortGoal.name && p.shortGoal.name.trim()) || (p.shortGoal.desc && p.shortGoal.desc.trim())));
+  const hasLong = !!(p?.longGoal && ((p.longGoal.name && p.longGoal.name.trim()) || (p.longGoal.desc && p.longGoal.desc.trim())));
+  return hasShort || hasLong;
+}
+
+function buildRosterPatientCard(p, tagHtml, colorHex){
+  const age = p.birth ? calcAge(p.birth) : '?';
+  const ls = sessions.filter(s => s.patId === p.id).sort((a,b) => b.date.localeCompare(a.date))[0];
+  const safeId = escHtml(p.id);
+  const safeName = escHtml(p.name || '未命名個案');
+  return `<div class="pc" onclick="openPatDetail('${safeId}')">
+    <div class="p-av" style="background:${escHtml(colorHex||'#0d6e6e')}">${safeName.charAt(0)||'?'}</div>
+    <div class="p-info">
+      <div class="p-nm">${safeName} <span class="text-sm text-muted">${age}歲·${escHtml(p.gender||'')}</span> ${tagHtml}</div>
+      <div class="p-meta">${escHtml((p.dx||'').substring(0,42))}</div>
+    </div>
+    <div class="p-acts">
+      ${ls ? `<span class="badge bk-gold">上次：${escHtml(ls.date)}</span>` : '<span class="badge bk-gray">尚無紀錄</span>'}
+      <span class="text-sm" style="color:var(--navy);font-weight:600">詳細資料 →</span>
+    </div>
+  </div>`;
+}
+
+function rdMyRoster(){
+  const el = document.getElementById('myRosterContent');
+  if(!el) return;
+  const myId = String(currentUser?.id || '');
+  const me = accounts.find(a => String(a.id) === myId);
+  const avColor = me?.color || '#0d6e6e';
+  const mineAll = patients.filter(p => String(p.assignedTo) === myId);
+
+  const newAssigned = mineAll.filter(p => !p.closed && !hasAnyGoalWritten(p));
+  const inService = mineAll.filter(p => !p.closed && hasAnyGoalWritten(p));
+  const closedCases = mineAll.filter(p => !!p.closed);
+
+  const summaryBar = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px">
+    <div class="card" style="padding:14px 16px;border-top:3px solid var(--teal)">
+      <div style="font-size:24px;font-weight:900;color:var(--teal)">${inService.length}</div>
+      <div class="text-sm text-muted">🩺 服務中個案</div>
+    </div>
+    <div class="card" style="padding:14px 16px;border-top:3px solid var(--gold)">
+      <div style="font-size:24px;font-weight:900;color:var(--gold)">${newAssigned.length}</div>
+      <div class="text-sm text-muted">🆕 新派案（尚未寫長短期目標）</div>
+    </div>
+    <div class="card" style="padding:14px 16px;border-top:3px solid var(--green)">
+      <div style="font-size:24px;font-weight:900;color:var(--green)">${closedCases.length}</div>
+      <div class="text-sm text-muted">🏁 已結案個案</div>
+    </div>
+  </div>`;
+
+  const secNew = `<div class="card" style="margin-bottom:16px">
+    <div class="card-h" style="background:var(--gold-pale)">
+      <div class="card-t" style="color:var(--gold)">🆕 新派案（尚未寫長短期目標）（${newAssigned.length} 人）</div>
+    </div>
+    <div class="card-b" style="padding:12px 16px">
+      ${newAssigned.length ? newAssigned.map(p => buildRosterPatientCard(p, '<span class="badge bk-gold">尚未寫長短期目標</span>', avColor)).join('') : '<div class="text-sm text-muted" style="padding:8px">目前無尚未填寫長短期目標的新派案個案</div>'}
+    </div>
+  </div>`;
+
+  const secService = `<div class="card" style="margin-bottom:16px">
+    <div class="card-h" style="background:var(--teal-pale)">
+      <div class="card-t" style="color:var(--teal)">🩺 服務中個案（${inService.length} 人）</div>
+    </div>
+    <div class="card-b" style="padding:12px 16px">
+      ${inService.length ? inService.map(p => buildRosterPatientCard(p, '<span class="badge bk-teal">服務中</span>', avColor)).join('') : '<div class="text-sm text-muted" style="padding:8px">目前無服務中個案</div>'}
+    </div>
+  </div>`;
+
+  const secClosed = `<div class="card">
+    <div class="card-h" style="background:var(--green-pale)">
+      <div class="card-t" style="color:var(--green)">🏁 已結案個案（${closedCases.length} 人）</div>
+    </div>
+    <div class="card-b" style="padding:12px 16px">
+      ${closedCases.length ? closedCases.map(p => buildRosterPatientCard(p, '<span class="badge closed-badge">已結案</span>', '#4a5568')).join('') : '<div class="text-sm text-muted" style="padding:8px">目前無已結案個案</div>'}
+    </div>
+  </div>`;
+
+  el.innerHTML = summaryBar + secNew + secService + secClosed;
 }
 
 function rdMyRecord(){
