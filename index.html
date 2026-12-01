@@ -1306,6 +1306,9 @@ tbody tr:hover td{background:#fafbfd;}
         <div class="fg"><label>日期 *</label><input type="date" id="evDate"></div>
         <div class="fg"><label>類別</label>
           <select id="evType">
+            <option value="new_case">🆕 新派案</option>
+            <option value="to_close">🏁 要結案</option>
+            <option value="pause_case">⏸️ 暫停派案</option>
             <option value="visit">🏠 家訪</option>
             <option value="meeting">🤝 會議</option>
             <option value="deadline">⏰ 截止日</option>
@@ -1337,6 +1340,9 @@ tbody tr:hover td{background:#fafbfd;}
         <div class="fg"><label>日期 *</label><input type="date" id="eeDate"></div>
         <div class="fg"><label>類別</label>
           <select id="eeType">
+            <option value="new_case">🆕 新派案</option>
+            <option value="to_close">🏁 要結案</option>
+            <option value="pause_case">⏸️ 暫停派案</option>
             <option value="visit">🏠 家訪</option>
             <option value="meeting">🤝 會議</option>
             <option value="deadline">⏰ 截止日</option>
@@ -2997,6 +3003,7 @@ async function rdMyCases(){
     accounts.splice(0, accounts.length, ...(acRows||[]).map(rowToAccount));
     patients.splice(0, patients.length, ...(patRows||[]).map(rowToPatient));
     sessions.splice(0, sessions.length, ...(sessRows||[]).map(rowToSession));
+    await dbLoadCalendar();
   } catch(e) {
     if(listEl) listEl.innerHTML = '<div style="padding:20px;color:var(--rose)">❌ 載入失敗：' + escHtml(e.message) + '</div>';
     return;
@@ -3016,7 +3023,11 @@ async function rdMyCases(){
         ${changedPeriodPats.map(p => `<div style="margin-top:2px">• <b>${escHtml(p.name)}</b>：${escHtml(p.mgmtGoal.periodChangedNotice)}</div>`).join('')}
       </div>`
     : '';
-  let html = periodAlertHtml + '<div id="therapistMonthlyChecklist"></div>';
+
+  const myEvents = calEvents.filter(ev => !ev.staffId || String(ev.staffId) === myId);
+  const scheduleFeedHtml = renderTherapistScheduleFeed(myEvents);
+
+  let html = periodAlertHtml + scheduleFeedHtml + '<div id="therapistMonthlyChecklist"></div>';
   if(!mine.length) {
     html += `<div class="empty"><div class="empty-icon">📋</div><div class="empty-msg">目前尚無分配給您的進行中個案</div></div>`;
   }
@@ -3026,6 +3037,75 @@ async function rdMyCases(){
   updMyCasesBadge(mine);
   updRejBadge();
   checkMonthEndReminder();
+}
+
+
+function getEventReplyKey(evId){
+  const uid = currentUser?.id || 'anon';
+  return `qiyu_ev_reply_${uid}_${evId}`;
+}
+function getEventReply(evId){
+  try{
+    const raw = localStorage.getItem(getEventReplyKey(evId));
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+function submitTherapistEventReply(evId, presetText){
+  const inp = document.getElementById('evReplyInput-' + evId);
+  const text = (presetText || inp?.value || '').trim();
+  if(!text){
+    alert('請輸入回覆內容或選擇快捷回覆');
+    return;
+  }
+  const payload = {
+    text,
+    repliedAt: new Date().toLocaleString('zh-TW', {hour12:false}),
+    staffName: currentUser?.name || ''
+  };
+  try{
+    localStorage.setItem(getEventReplyKey(evId), JSON.stringify(payload));
+  }catch(e){}
+  showToast('✅ 已送出動態回覆：' + text, 'green');
+  rdMyCases();
+}
+
+function renderTherapistScheduleFeed(myEvents){
+  const recent = [...(myEvents || [])].sort((a,b) => String(b.date||'').localeCompare(String(a.date||''))).slice(0, 8);
+  if(!recent.length) return '';
+  return `<div class="card" style="margin-bottom:16px;border:1.5px solid var(--teal-light)">
+    <div class="card-h" style="background:var(--teal-pale)">
+      <div>
+        <div class="card-t" style="color:var(--teal)">📢 行政派案／行程動態通知（${recent.length} 則）</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">顯示行政安排的「新派案」、「要結案」、「暫停派案」與行程，可直接回覆</div>
+      </div>
+    </div>
+    <div class="card-b" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+      ${recent.map(ev => {
+        const t = EVENT_TYPE[ev.type] || EVENT_TYPE.other;
+        const p = ev.patId ? gP(ev.patId) : null;
+        const rep = getEventReply(ev.id);
+        return `<div style="background:${t.bg};border-left:4px solid ${t.color};border-radius:9px;padding:10px 13px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:12px;font-weight:700;color:${t.color}">${escHtml(t.label)}</span>
+            <span style="font-size:11px;color:var(--muted)">${escHtml(ev.date||'')}${ev.startTime?' '+escHtml(ev.startTime):''}${ev.endTime?'–'+escHtml(ev.endTime):''}</span>
+          </div>
+          <div style="font-size:13.5px;font-weight:700;color:var(--ink);margin-top:3px">${escHtml(ev.title||'')}</div>
+          ${p ? `<div style="font-size:12px;color:var(--slate);margin-top:2px">👤 個案：<b>${escHtml(p.name)}</b></div>` : ''}
+          ${ev.note ? `<div style="font-size:12px;color:var(--slate);margin-top:3px">${escHtml(ev.note)}</div>` : ''}
+          ${rep ? `<div style="margin-top:7px;background:#fff;border:1px solid var(--green-light);border-radius:7px;padding:6px 10px;font-size:12px;color:var(--green)">
+            💬 <b>已回覆：</b>${escHtml(rep.text)} <span style="font-size:11px;color:var(--muted)">（${escHtml(rep.repliedAt||'')}）</span>
+          </div>` : ''}
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="btn btn-teal btn-xs" onclick="submitTherapistEventReply('${escHtml(ev.id)}', '收到，安排接案')">收到接案</button>
+            <button type="button" class="btn btn-outline btn-xs" onclick="submitTherapistEventReply('${escHtml(ev.id)}', '收到，配合辦理結案')">配合結案</button>
+            <button type="button" class="btn btn-outline btn-xs" onclick="submitTherapistEventReply('${escHtml(ev.id)}', '收到，已暫停派案')">確認暫停</button>
+            <input id="evReplyInput-${escHtml(ev.id)}" placeholder="輸入回覆內容..." style="flex:1;min-width:140px;padding:4px 9px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff">
+            <button type="button" class="btn btn-navy btn-xs" onclick="submitTherapistEventReply('${escHtml(ev.id)}')">回覆</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
 }
 
 function updMyCasesBadge(mineList){
@@ -4907,6 +4987,9 @@ let calSelectedDate = new Date().toISOString().split('T')[0];
 let todoFilter = 'pending';
 
 const EVENT_TYPE = {
+  new_case: {label:'🆕 新派案', color:'#0d6e6e', bg:'#e6f7f6'},
+  to_close: {label:'🏁 要結案', color:'#553c9a', bg:'#faf5ff'},
+  pause_case: {label:'⏸️ 暫停派案', color:'#9b2c2c', bg:'#fff5f5'},
   visit: {label:'🏠 家訪', color:'#0d6e6e', bg:'#e6f7f6'},
   meeting: {label:'🤝 會議', color:'#553c9a', bg:'#faf5ff'},
   deadline: {label:'⏰ 截止日', color:'#9b2c2c', bg:'#fff5f5'},
