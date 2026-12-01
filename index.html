@@ -487,7 +487,7 @@ tbody tr:hover td{background:#fafbfd;}
   <div id="staffNav" style="display:none">
     <div class="nav-grp">
       <div class="nav-lbl">我的工作</div>
-      <div class="ni on" onclick="gv('myCases')"><span class="ni-ic">📋</span><span>我的個案</span></div>
+      <div class="ni on" onclick="gv('myCases')"><span class="ni-ic">📋</span><span>我的個案</span><span class="nbadge" id="myCasesBadge" style="display:none;background:#e53e3e">0</span></div>
       <div class="ni" onclick="gv('myRecord')"><span class="ni-ic">📝</span><span>新增紀錄</span></div>
       <div class="ni" onclick="gv('myHistory')"><span class="ni-ic">🕐</span><span>歷史紀錄</span><span class="nbadge" id="rejBadge" style="display:none;background:var(--rose)">0</span></div>
     </div>
@@ -2774,6 +2774,7 @@ function renderTherapistMonthlyChecklist(){
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         ${statusBadge}
         <button type="button" class="btn btn-gold btn-xs" onclick="quickAddSess('${escHtml(p.id)}')">${draft?'📝 續寫草稿':'＋ 登打紀錄'}</button>
+        <button type="button" class="btn btn-purple btn-xs" onclick="quickAddClosure('${escHtml(p.id)}')">🏁 登打結案</button>
       </div>
     </div>`;
   }).join('');
@@ -2874,31 +2875,50 @@ async function rdMyCases(){
       </div>`
     : '';
   let html = periodAlertHtml + '<div id="therapistMonthlyChecklist"></div>';
-  if(mine.length > 0) {
-    mine.forEach(p => {
-      const ls = sessions.filter(s => s.patId === p.id).sort((a,b) => b.date.localeCompare(a.date))[0];
-      const age = p.birth ? calcAge(p.birth) : '?';
-      const hasDraft = !!getSessDraft(p.id);
-      html += `<div class="pc" onclick="openPatDetail('${escHtml(p.id)}')">
-        <div class="p-av" style="background:${escHtml(me?.color||'#0d6e6e')}">${escHtml((p.name||'?').charAt(0))}</div>
-        <div class="p-info">
-          <div class="p-nm">${escHtml(p.name)} <span class="text-sm text-muted">${age}歲·${escHtml(p.gender||'')}</span> ${hasDraft?'<span class="badge bk-teal" style="margin-left:5px">💾 草稿待補</span>':''}</div>
-          <div class="p-meta">${escHtml((p.dx||'').substring(0,40))}</div>
-        </div>
-        <div class="p-acts">
-          ${ls ? `<span class="badge bk-gold">上次：${escHtml(ls.date)}</span>` : '<span class="badge bk-gray">尚無紀錄</span>'}
-          <button class="btn btn-gold btn-sm" onclick="event.stopPropagation();quickAddSess('${escHtml(p.id)}')">${hasDraft?'📝 續寫草稿':'＋紀錄'}</button>
-        </div>
-      </div>`;
-    });
-  } else {
+  if(!mine.length) {
     html += `<div class="empty"><div class="empty-icon">📋</div><div class="empty-msg">目前尚無分配給您的進行中個案</div></div>`;
   }
 
   if(listEl) listEl.innerHTML = html;
   renderTherapistMonthlyChecklist();
+  updMyCasesBadge(mine);
   updRejBadge();
   checkMonthEndReminder();
+}
+
+function updMyCasesBadge(mineList){
+  const badge = document.getElementById('myCasesBadge');
+  if(!badge || currentUser?.role !== 'staff') return;
+  const uid = String(currentUser?.id || 'anon');
+  const seenKey = 'qiyu_seen_cases_' + uid;
+  let seenIds = [];
+  try{ seenIds = JSON.parse(localStorage.getItem(seenKey) || '[]'); }catch(e){}
+  const list = Array.isArray(mineList) ? mineList : patients.filter(p => !p.closed && String(p.assignedTo) === uid);
+  const currentIds = list.map(p => String(p.id));
+  const isMyCasesView = document.getElementById('view-myCases')?.classList.contains('on');
+  if(isMyCasesView){
+    try{ localStorage.setItem(seenKey, JSON.stringify(currentIds)); }catch(e){}
+    badge.textContent = '';
+    badge.style.display = 'none';
+    return;
+  }
+  const newCount = currentIds.filter(id => !seenIds.includes(id)).length;
+  badge.textContent = newCount;
+  badge.style.display = newCount > 0 ? '' : 'none';
+}
+
+async function quickAddClosure(pid){
+  addSessPatId = pid;
+  _recType = 'closure';
+  await gv('myRecord');
+  const sel = document.getElementById('inlinePatSel');
+  if(sel){
+    sel.value = pid;
+  }
+  setRecType('closure');
+  if(sel && !sel.value){
+    renderInlineClosureForm(pid);
+  }
 }
 
 function rdMyRecord(){
