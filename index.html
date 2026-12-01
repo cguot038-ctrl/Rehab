@@ -43,23 +43,27 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--ink)
 /* ══ APP LAYOUT ══ */
 .app{display:flex;width:100vw;height:100vh;height:100dvh;overflow:hidden;position:fixed;top:0;left:0;right:0;bottom:0;}
 .app.hidden{display:none;}
-.sb{width:234px;background:var(--navy);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
-.sb-top{padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.08);}
-.sb-logo{font-family:'Lora',serif;font-size:16px;color:#90cdf4;line-height:1.3;}
-.sb-sub{font-size:10px;color:rgba(255,255,255,.3);margin-top:2px;letter-spacing:.07em;}
+.sb{width:238px;background:linear-gradient(180deg,#284b78 0%,#1f3f66 100%);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;box-shadow:2px 0 12px rgba(30,58,95,.12);}
+.sb-top{padding:16px 16px 14px;border-bottom:1px solid rgba(255,255,255,.16);}
+.qiyu-brand-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.qiyu-logo-svg{width:40px;height:40px;flex-shrink:0;border-radius:11px;background:#ffffff;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.18);}
+.qiyu-brand-title{font-size:14px;font-weight:900;color:#ffffff;line-height:1.25;letter-spacing:.02em;}
+.qiyu-brand-en{font-size:11px;font-weight:700;color:#99f6e4;letter-spacing:.08em;margin-top:1px;}
+.sb-logo{font-family:'Lora',serif;font-size:15px;font-weight:700;color:#e0f2fe;line-height:1.3;}
+.sb-sub{font-size:11px;color:rgba(255,255,255,.82);margin-top:2px;letter-spacing:.04em;}
 .nav-grp{padding:0 10px 6px;}
-.nav-lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.25);padding:12px 8px 5px;}
-.ni{display:flex;align-items:center;gap:9px;padding:9px 9px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.52);font-size:13px;font-weight:500;transition:all .18s;position:relative;}
-.ni:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.9);}
-.ni.on{background:rgba(13,110,110,.32);color:#fff;}
-.ni.on::before{content:'';position:absolute;left:-10px;top:22%;bottom:22%;width:3px;background:var(--teal-light);border-radius:0 2px 2px 0;}
+.nav-lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.78);padding:12px 8px 6px;}
+.ni{display:flex;align-items:center;gap:9px;padding:10px 10px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.92);font-size:13.5px;font-weight:600;transition:all .18s;position:relative;margin-bottom:2px;}
+.ni:hover{background:rgba(255,255,255,.15);color:#ffffff;}
+.ni.on{background:rgba(56,168,157,.42);color:#ffffff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);}
+.ni.on::before{content:'';position:absolute;left:-10px;top:20%;bottom:20%;width:3.5px;background:#5eead4;border-radius:0 2px 2px 0;}
 .ni-ic{font-size:15px;width:20px;text-align:center;}
 .nbadge{margin-left:auto;background:#e53e3e;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;}
-.sb-foot{margin-top:auto;padding:12px 14px;border-top:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:9px;}
+.sb-foot{margin-top:auto;padding:12px 14px;border-top:1px solid rgba(255,255,255,.16);display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.05);}
 .u-av{width:32px;height:32px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#fff;flex-shrink:0;}
-.u-nm{font-size:12px;font-weight:600;color:#fff;}.u-rl{font-size:10px;color:rgba(255,255,255,.35);}
-.logout-btn{margin-top:auto;padding:10px 14px;cursor:pointer;font-size:12px;color:rgba(255,255,255,.4);display:flex;align-items:center;gap:7px;transition:color .18s;}
-.logout-btn:hover{color:rgba(255,255,255,.8);}
+.u-nm{font-size:12.5px;font-weight:700;color:#fff;}.u-rl{font-size:11px;color:rgba(255,255,255,.78);}
+.logout-btn{margin-top:auto;padding:10px 14px;cursor:pointer;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.82);display:flex;align-items:center;gap:7px;transition:color .18s;}
+.logout-btn:hover{color:#ffffff;}
 
 /* ══ MAIN ══ */
 .main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
@@ -420,8 +424,20 @@ tbody tr:hover td{background:#fafbfd;}
 <div id="loginScreen">
   <div class="login-box">
     <div class="login-logo">
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px">
+        <svg class="qiyu-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="祈癒職能治療所 Qiyu Logo">
+  <circle cx="24" cy="24" r="22" fill="#e6f7f6" stroke="#0d6e6e" stroke-width="2"/>
+  <path d="M24 37 C24 37 12 29.5 12 20.5 C12 16.5 15.2 13.5 19 13.5 C21.5 13.5 23.2 14.8 24 16.6 C24.8 14.8 26.5 13.5 29 13.5 C32.8 13.5 36 16.5 36 20.5 C36 29.5 24 37 24 37 Z" fill="#0d6e6e" opacity="0.16"/>
+  <path d="M24 15 V33 M16 24 H32" stroke="#0d6e6e" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M24 13 C27 9.5 32.5 9.5 34.5 13 C31 13.5 27.5 14 24 13 Z" fill="#38a89d"/>
+</svg>
+        <div style="text-align:left">
+          <div style="font-size:16px;font-weight:900;color:var(--navy);line-height:1.2">祈癒職能治療所</div>
+          <div style="font-size:12px;font-weight:700;color:var(--teal);letter-spacing:.08em">Qiyu</div>
+        </div>
+      </div>
       <div class="login-logo-text">長照復能管理系統</div>
-      <div class="login-logo-sub">祈癒職能治療所</div>
+      <div class="login-logo-sub">祈癒職能治療所 · Qiyu</div>
     </div>
     <div class="login-err" id="loginErr"></div>
     <div class="login-field">
@@ -464,8 +480,19 @@ tbody tr:hover td{background:#fafbfd;}
 <div class="app hidden" id="appWrap">
 <aside class="sb">
   <div class="sb-top">
-    <div class="sb-logo">長照復能<br>管理系統</div>
-    <div class="sb-sub">祈癒職能治療所</div>
+    <div class="qiyu-brand-row">
+      <svg class="qiyu-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="祈癒職能治療所 Qiyu Logo">
+  <circle cx="24" cy="24" r="22" fill="#e6f7f6" stroke="#0d6e6e" stroke-width="2"/>
+  <path d="M24 37 C24 37 12 29.5 12 20.5 C12 16.5 15.2 13.5 19 13.5 C21.5 13.5 23.2 14.8 24 16.6 C24.8 14.8 26.5 13.5 29 13.5 C32.8 13.5 36 16.5 36 20.5 C36 29.5 24 37 24 37 Z" fill="#0d6e6e" opacity="0.16"/>
+  <path d="M24 15 V33 M16 24 H32" stroke="#0d6e6e" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M24 13 C27 9.5 32.5 9.5 34.5 13 C31 13.5 27.5 14 24 13 Z" fill="#38a89d"/>
+</svg>
+      <div>
+        <div class="qiyu-brand-title">祈癒職能治療所</div>
+        <div class="qiyu-brand-en">Qiyu</div>
+      </div>
+    </div>
+    <div class="sb-logo">長照復能管理系統</div>
   </div>
   <!-- Manager nav -->
   <div id="mgrNav">
