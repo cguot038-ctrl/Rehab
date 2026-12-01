@@ -563,6 +563,22 @@ tbody tr:hover td{background:#fafbfd;}
       <div id="mgrMonthReminder" style="display:none"></div>
       <div id="mgrGoalBadge" style="display:none"></div>
       <div class="phd"><div><h1>個案管理</h1><p>居家復健服務個案資料</p></div></div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-b" style="padding:12px 16px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="fg">
+              <label>依工作人員分類</label>
+              <select id="mgrPatStaffFilter" onchange="rdMgrPats()">
+                <option value="all">全部工作人員</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>個案姓名搜尋</label>
+              <input id="mgrPatNameSearch" oninput="rdMgrPats()" placeholder="🔍 輸入個案姓名快速尋找...">
+            </div>
+          </div>
+        </div>
+      </div>
       <div id="mgrPatList"></div>
     </div>
 
@@ -606,7 +622,10 @@ tbody tr:hover td{background:#fafbfd;}
         <div class="card"><div class="card-h"><div class="card-t">未分配個案</div></div><div class="card-b" id="unassignedList"></div></div>
         <div class="card"><div class="card-h"><div class="card-t">執行分配</div></div>
           <div class="card-b">
-            <div class="fg" style="margin-bottom:12px"><label>選擇員工</label><select id="aStaff"></select></div>
+            <div class="fg" style="margin-bottom:12px">
+              <label>選擇員工（可複選多位治療師進場）</label>
+              <div id="aStaffMultiBox" style="border:1.5px solid var(--border);border-radius:8px;padding:8px 10px;max-height:150px;overflow-y:auto;background:#fff;display:flex;flex-direction:column;gap:6px"></div>
+            </div>
             <div class="fg" style="margin-bottom:12px">
               <label>選擇個案（Ctrl+點擊可多選 · 可搜尋姓名、身分證或代碼）</label>
               <input id="aPatSearch" oninput="filterAssignPatients()" placeholder="🔍 輸入姓名、身分證字號或代碼（如 CA07、CB02）..." style="margin-bottom:8px">
@@ -2028,29 +2047,109 @@ document.getElementById('dashActivity').innerHTML=[...sessions].reverse().slice(
 }
 
 // ─── MGR PATIENTS ───
+const _mgrPatSecExpanded = { assigned: true, unassigned: true };
+function toggleMgrPatSection(secKey){
+  _mgrPatSecExpanded[secKey] = !_mgrPatSecExpanded[secKey];
+  const body = document.getElementById('mgrPatSecBody-' + secKey);
+  const icon = document.getElementById('mgrPatSecIcon-' + secKey);
+  if(body) body.style.display = _mgrPatSecExpanded[secKey] ? '' : 'none';
+  if(icon) icon.textContent = _mgrPatSecExpanded[secKey] ? '▲ 收合' : '▼ 展開';
+}
+
+function getPatientAssignedStaffIds(p){
+  const list = [];
+  if(Array.isArray(p?.assignedStaff)){
+    p.assignedStaff.forEach(id => {
+      const n = parseInt(id);
+      if(!isNaN(n) && !list.includes(n)) list.push(n);
+    });
+  }
+  if(p?.assignedTo !== null && p?.assignedTo !== undefined && p?.assignedTo !== ''){
+    const n = parseInt(p.assignedTo);
+    if(!isNaN(n) && !list.includes(n)) list.push(n);
+  }
+  return list;
+}
+
+function renderMgrPatCard(p){
+  const staffIds = getPatientAssignedStaffIds(p);
+  const staffObjs = staffIds.map(id => gA(id)).filter(Boolean);
+  const primaryStaff = staffObjs[0] || null;
+  const ls = lastSess(p.id);
+  const age = calcAge(p.birth);
+  const safeName = escHtml(p.name);
+  const safeId = escHtml(p.id);
+  const staffBadges = staffObjs.length
+    ? staffObjs.map(st => `<span class="badge bk-navy">${escHtml(st.name)}</span>`).join('')
+    : '<span class="badge bk-gray">尚未分配</span>';
+
+  return `<div class="pc ${p.closed?'opacity-60':''}" onclick="openPatDetail('${safeId}')">
+    <div class="p-av" style="background:${escHtml(primaryStaff?.color||'#4a5568')}">${escHtml((p.name||'?').charAt(0))}</div>
+    <div class="p-info">
+      <div class="p-nm">${safeName}${p.closed?'<span class="badge closed-badge" style="margin-left:7px;font-size:10px">🏁已結案</span>':''} <span class="text-sm text-muted">${age}歲·${escHtml(p.gender)}</span></div>
+      <div class="p-meta">${escHtml(maskId(p.idNo))} · ${p.district?'📍'+escHtml(p.district)+' ':''} ${p.unitA?'【'+escHtml(p.unitA)+'】':''} ${p.firstFree==='yes'?'<span style="color:var(--green);font-weight:700">🆓免付費</span> ':''} ${p.discharge&&p.discharge!=='no'?'<span style="color:var(--teal);font-weight:700">🏥出院準備</span> ':''} ${p.aa05==='yes'?'<span style="color:#553c9a;font-weight:700">🧠AA05</span> ':''} ${p.aa09==='yes'?'<span style="color:#92400e;font-weight:700">📅AA09</span>':''}</div>
+    </div>
+    <div class="p-acts">
+      ${econBadge(p.econ)}
+      ${staffBadges}
+      ${ls?`<span class="badge bk-gold">最近：${escHtml(ls.date)}</span>`:''}
+      <button class="btn btn-gold btn-xs" onclick="event.stopPropagation();quickAddSess('${safeId}')">＋紀錄</button>
+      <button class="btn btn-outline btn-xs" onclick="event.stopPropagation();openEditPatient('${safeId}')">✏️ 編輯</button>
+      <button class="btn btn-rose btn-xs" data-pid="${safeId}" data-pname="${safeName}" onclick="event.stopPropagation();deletePatient(this.dataset.pid,this.dataset.pname)">🗑️</button>
+      <span class="text-sm" style="color:var(--navy);font-weight:600">查看 →</span>
+    </div>
+  </div>`;
+}
+
 function rdMgrPats(){
-  document.getElementById('mgrPatList').innerHTML=patients.map(p=>{
-    const a=p.assignedTo?gA(p.assignedTo):null;
-    const ls=lastSess(p.id);const age=calcAge(p.birth);
-    const safeName=escHtml(p.name);
-    const safeId=escHtml(p.id);
-    return`<div class="pc ${p.closed?'opacity-60':''}" onclick="openPatDetail('${safeId}')">
-      <div class="p-av" style="background:${escHtml(a?.color||'#4a5568')}">${escHtml((p.name||'?').charAt(0))}</div>
-      <div class="p-info">
-        <div class="p-nm">${safeName}${p.closed?'<span class="badge closed-badge" style="margin-left:7px;font-size:10px">🏁已結案</span>':''} <span class="text-sm text-muted">${age}歲·${escHtml(p.gender)}</span></div>
-        <div class="p-meta">${escHtml(maskId(p.idNo))} · ${p.district?'📍'+escHtml(p.district)+' ':''} ${p.unitA?'【'+escHtml(p.unitA)+'】':''} ${p.firstFree==='yes'?'<span style="color:var(--green);font-weight:700">🆓免付費</span> ':''} ${p.discharge&&p.discharge!=='no'?'<span style="color:var(--teal);font-weight:700">🏥出院準備</span> ':''} ${p.aa05==='yes'?'<span style="color:#553c9a;font-weight:700">🧠AA05</span> ':''} ${p.aa09==='yes'?'<span style="color:#92400e;font-weight:700">📅AA09</span>':''}</div>
-      </div>
-      <div class="p-acts">
-        ${econBadge(p.econ)}
-        ${a?`<span class="badge bk-navy">${escHtml(a.name)}</span>`:'<span class="badge bk-gray">未分配</span>'}
-        ${ls?`<span class="badge bk-gold">最近：${escHtml(ls.date)}</span>`:''}
-        <button class="btn btn-gold btn-xs" onclick="event.stopPropagation();quickAddSess('${safeId}')">＋紀錄</button>
-        <button class="btn btn-outline btn-xs" onclick="event.stopPropagation();openEditPatient('${safeId}')">✏️ 編輯</button>
-        <button class="btn btn-rose btn-xs" data-pid="${safeId}" data-pname="${safeName}" onclick="event.stopPropagation();deletePatient(this.dataset.pid,this.dataset.pname)">🗑️</button>
-        <span class="text-sm" style="color:var(--navy);font-weight:600">查看 →</span>
-      </div>
-    </div>`;
-  }).join('');
+  const staffSel = document.getElementById('mgrPatStaffFilter');
+  const nameInput = document.getElementById('mgrPatNameSearch');
+  const listEl = document.getElementById('mgrPatList');
+  if(!listEl) return;
+
+  if(staffSel){
+    const curVal = staffSel.value || 'all';
+    staffSel.innerHTML = '<option value="all">全部工作人員</option>' +
+      accounts.map(a => `<option value="${escHtml(a.id)}">${escHtml(a.name)}（${escHtml(a.jobRole||'')}）</option>`).join('');
+    staffSel.value = [...staffSel.options].some(o => o.value === curVal) ? curVal : 'all';
+  }
+
+  const selectedStaff = staffSel ? staffSel.value : 'all';
+  const nameQuery = (nameInput?.value || '').trim().toLowerCase();
+
+  const filtered = patients.filter(p => {
+    if(nameQuery && !(p.name || '').toLowerCase().includes(nameQuery)) return false;
+    if(selectedStaff !== 'all'){
+      const sIds = getPatientAssignedStaffIds(p).map(String);
+      if(!sIds.includes(String(selectedStaff))) return false;
+    }
+    return true;
+  });
+
+  const assignedList = filtered.filter(p => getPatientAssignedStaffIds(p).length > 0);
+  const unassignedList = filtered.filter(p => getPatientAssignedStaffIds(p).length === 0);
+
+  const assignedSec = `<div class="card" style="margin-bottom:14px">
+    <div class="card-h" onclick="toggleMgrPatSection('assigned')" style="background:var(--navy-pale);cursor:pointer">
+      <div class="card-t" style="color:var(--navy)">✅ 已分派個案（${assignedList.length} 位）</div>
+      <span class="btn btn-outline btn-xs" id="mgrPatSecIcon-assigned">${_mgrPatSecExpanded.assigned?'▲ 收合':'▼ 展開'}</span>
+    </div>
+    <div class="card-b" id="mgrPatSecBody-assigned" style="padding:12px 16px;display:${_mgrPatSecExpanded.assigned?'':'none'}">
+      ${assignedList.length ? assignedList.map(renderMgrPatCard).join('') : '<div class="text-sm text-muted" style="padding:8px">符合條件的已分派個案為 0 位</div>'}
+    </div>
+  </div>`;
+
+  const unassignedSec = `<div class="card">
+    <div class="card-h" onclick="toggleMgrPatSection('unassigned')" style="background:var(--gold-pale);cursor:pointer">
+      <div class="card-t" style="color:var(--gold)">⏳ 尚未分配個案（${unassignedList.length} 位）</div>
+      <span class="btn btn-outline btn-xs" id="mgrPatSecIcon-unassigned">${_mgrPatSecExpanded.unassigned?'▲ 收合':'▼ 展開'}</span>
+    </div>
+    <div class="card-b" id="mgrPatSecBody-unassigned" style="padding:12px 16px;display:${_mgrPatSecExpanded.unassigned?'':'none'}">
+      ${unassignedList.length ? unassignedList.map(renderMgrPatCard).join('') : '<div class="text-sm text-muted" style="padding:8px">符合條件的尚未分配個案為 0 位</div>'}
+    </div>
+  </div>`;
+
+  listEl.innerHTML = assignedSec + unassignedSec;
 }
 
 // ─── PATIENT DETAIL ───
@@ -2299,24 +2398,32 @@ function filterAssignPatients(){
     return nm.includes(q) || idNo.includes(q) || dx.includes(q) || codes.includes(q);
   });
   selEl.innerHTML = matched.map(p => {
-    const a = p.assignedTo ? gA(p.assignedTo) : null;
+    const sIds = getPatientAssignedStaffIds(p);
+    const names = sIds.map(id => gA(id)?.name).filter(Boolean);
     const codeStr = (p.serviceCodes && p.serviceCodes.length) ? '[' + p.serviceCodes.join('/') + '] ' : '';
     const idStr = p.idNo ? ' (' + p.idNo + ')' : '';
-    return `<option value="${escHtml(p.id)}">${escHtml(codeStr + p.name + idStr)} · ${escHtml((p.dx||'').substring(0,18))}${a ? ' ✓' + escHtml(a.name) : ''}</option>`;
+    return `<option value="${escHtml(p.id)}">${escHtml(codeStr + p.name + idStr)} · ${escHtml((p.dx||'').substring(0,18))}${names.length ? ' ✓' + escHtml(names.join('、')) : ''}</option>`;
   }).join('');
 }
 
 function rdAssign(){
-  document.getElementById('aStaff').innerHTML=accounts.map(a=>`<option value="${a.id}">${a.name}（${a.jobRole}）</option>`).join('');
+  const box = document.getElementById('aStaffMultiBox');
+  if(box){
+    box.innerHTML = accounts.map(a => `<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;padding:2px 0">
+      <input type="checkbox" class="aStaffCb" value="${escHtml(a.id)}" style="width:16px;height:16px;accent-color:var(--navy);cursor:pointer">
+      <span>${escHtml(a.name)}（${escHtml(a.jobRole||'')}）</span>
+    </label>`).join('');
+  }
   const searchEl = document.getElementById('aPatSearch');
   if(searchEl) searchEl.value = '';
   filterAssignPatients();
-  const un=patients.filter(p=>!p.assignedTo);
+  const un=patients.filter(p=>getPatientAssignedStaffIds(p).length===0);
   document.getElementById('unassignedList').innerHTML=un.length?un.map(p=>`<div class="pc" style="cursor:default"><div class="p-av" style="background:var(--slate)">${p.name.charAt(0)}</div><div class="p-info"><div class="p-nm">${p.name}</div><div class="p-meta">${p.dx.substring(0,40)}</div></div></div>`).join(''):`<div class="empty"><div class="empty-icon">✅</div><div class="empty-msg">所有個案已分配</div></div>`;
 }
 async function doAssign(){
-  const sid=parseInt(document.getElementById('aStaff').value);
-  if(!sid||isNaN(sid)){alert('請選擇員工');return;}
+  const checkedCbs = [...document.querySelectorAll('#aStaffMultiBox .aStaffCb:checked')];
+  const sids = checkedCbs.map(cb => parseInt(cb.value)).filter(n => !isNaN(n));
+  if(!sids.length){alert('請至少勾選一位員工');return;}
   const sel=[...document.getElementById('aPat').selectedOptions];
   if(!sel.length){alert('請選擇要分配的個案');return;}
   const addMode=document.getElementById('assignModeAdd')?.checked;
@@ -2325,18 +2432,19 @@ async function doAssign(){
     const p=patients.find(x=>x.id===o.value);
     if(!p) continue;
     if(addMode){
-      if(!Array.isArray(p.assignedStaff)) p.assignedStaff=[];
-      if(!p.assignedStaff.includes(sid)) p.assignedStaff.push(sid);
-      if(!p.assignedTo) p.assignedTo=sid;
+      const existing = getPatientAssignedStaffIds(p);
+      sids.forEach(sid => { if(!existing.includes(sid)) existing.push(sid); });
+      p.assignedStaff = existing;
+      if(!p.assignedTo) p.assignedTo = existing[0];
     } else {
-      p.assignedTo=sid;
-      p.assignedStaff=[sid];
+      p.assignedStaff = [...sids];
+      p.assignedTo = sids[0];
     }
     await dbSavePatient(p);
     success++;
   }
-  const staffName=gA(sid)?.name||'員工';
-  alert(`✅ 已成功分配 ${success} 位個案給 ${staffName}`);
+  const staffNames = sids.map(id => gA(id)?.name).filter(Boolean).join('、') || '員工';
+  alert(`✅ 已成功分配 ${success} 位個案給 ${staffNames}`);
   rdAssign();
 }
 
