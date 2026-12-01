@@ -3266,47 +3266,163 @@ function renderInlineNormalForm(pid){
   if(draft) applyDraftToForm('inline', draft);
 }
 
+const CLOSURE_GOAL_OPTIONS = [
+  '進食(含吞嚥)','洗澡','個人修飾','穿脫衣服','大便控制','小便控制','上廁所','移位','走路','上下樓梯','使用電話','購物'
+];
+const CLOSURE_TARGET_OPTIONS = ['個案','個案家屬(主要照顧者)','外籍家庭看護工','其他'];
+const CLOSURE_SCORE_OPTIONS = ['---','1','2','3','4','5','6','7','8','9','10'];
+const CLOSURE_REASON_OPTIONS = [
+  {val:'goal', label:'達成目標'},
+  {val:'transfer', label:'轉介其他機構'},
+  {val:'selfstop', label:'個案/家屬要求停止'},
+  {val:'condition', label:'病情變化'},
+  {val:'other', label:'其他'}
+];
+
+function fillClosureGoalFromMenu(selEl){
+  if(!selEl || !selEl.value) return;
+  const inp = document.getElementById('iClosureGoalItem');
+  if(inp) inp.value = selEl.value;
+}
+
+function fillClosureFuncFromTemplate(selEl){
+  if(!selEl || !selEl.value) return;
+  const ta = document.getElementById('iFuncStatus');
+  if(ta) ta.value = selEl.value;
+}
+
+function fillClosureOutcomeFromTemplate(selEl){
+  if(!selEl || !selEl.value) return;
+  const ta = document.getElementById('iOutcome');
+  if(ta) ta.value = selEl.value;
+}
+
 function renderInlineClosureForm(pid){
-  const p=gP(pid);const allS=getSess(pid);const totalSess=allS.length;
+  const p=gP(pid);const allS=getSess(pid);const totalSess=allS.filter(s=>s.type==='normal').length;
+  const lastNormal=allS.filter(s=>s.type==='normal').slice(-1)[0];
+  const lastDate=lastNormal?.date || new Date().toISOString().split('T')[0];
+
   document.getElementById('inlineFormBody').innerHTML=`
-    <div style="background:linear-gradient(135deg,var(--purple-pale),#f3f0ff);border:1.5px solid #c4b5fd;border-radius:10px;padding:14px 16px;margin-bottom:14px">
-      <div style="font-size:12px;font-weight:700;color:var(--purple);margin-bottom:10px">📊 目前復健進度摘要</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
-        <div style="background:var(--white);border-radius:7px;padding:9px;text-align:center"><div class="text-sm text-muted">服務次數</div><div style="font-size:22px;font-weight:900;color:var(--purple)">${totalSess}</div></div>
-        <div style="background:var(--white);border-radius:7px;padding:9px;text-align:center"><div class="text-sm text-muted">短期目標</div><div style="font-size:22px;font-weight:900;color:var(--teal)">${p.shortGoal?.prog||0}%</div></div>
-        <div style="background:var(--white);border-radius:7px;padding:9px;text-align:center"><div class="text-sm text-muted">長期目標</div><div style="font-size:22px;font-weight:900;color:var(--gold)">${p.longGoal?.prog||0}%</div></div>
+    <!-- 1. 訓練目標與前後測分數框 -->
+    <div style="border:1.5px solid #93c5fd;border-radius:10px;overflow:hidden;margin-bottom:14px;background:#fff">
+      <div style="background:#e8f0fb;padding:8px 14px;font-size:12px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+        <span>🎯 訓練目標與介入前後分數（1～10）</span>
+        <span style="font-size:11px;color:var(--muted);font-weight:500">可從選單快速帶入或自行輸入</span>
       </div>
-      <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <div style="background:rgba(255,255,255,.6);border-radius:7px;padding:9px;border-left:3px solid var(--teal)"><div class="text-sm text-muted" style="margin-bottom:3px">短期目標</div><div style="font-size:13px;font-weight:600">${p.shortGoal?.name||'未設定'}</div></div>
-        <div style="background:rgba(255,255,255,.6);border-radius:7px;padding:9px;border-left:3px solid var(--gold)"><div class="text-sm text-muted" style="margin-bottom:3px">長期目標</div><div style="font-size:13px;font-weight:600">${p.longGoal?.name||'未設定'}</div></div>
-      </div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
-      <div>
-        <div style="font-size:12px;font-weight:700;color:var(--teal);margin-bottom:7px">短期目標達成率</div>
-        <div style="display:flex;align-items:center;gap:9px">
-          <input type="range" id="iShortPct" min="0" max="100" value="${p.shortGoal?.prog||0}" style="flex:1;accent-color:var(--teal)" oninput="document.getElementById('iShortPctV').textContent=this.value+'%'">
-          <span id="iShortPctV" style="font-size:16px;font-weight:900;color:var(--teal);min-width:40px">${p.shortGoal?.prog||0}%</span>
+      <div style="padding:12px 14px">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px">
+          <div class="fg">
+            <label>訓練目標選單 *</label>
+            <select id="iClosureGoalMenu" onchange="fillClosureGoalFromMenu(this)">
+              <option value="">--- 請選擇訓練目標 ---</option>
+              ${CLOSURE_GOAL_OPTIONS.map(opt=>`<option value="${escHtml(opt)}">${escHtml(opt)}</option>`).join('')}
+            </select>
+            <input id="iClosureGoalItem" placeholder="或直接輸入訓練目標（如：移位）" style="margin-top:6px">
+          </div>
+          <div class="fg">
+            <label>指導對象 *</label>
+            <select id="iClosureTarget">
+              ${CLOSURE_TARGET_OPTIONS.map(opt=>`<option value="${escHtml(opt)}">${escHtml(opt)}</option>`).join('')}
+            </select>
+            <input id="iClosureTargetOther" placeholder="若選其他請補充對象" style="margin-top:6px">
+          </div>
+          <div class="fg">
+            <label>服務介入「前」分數(1~10)</label>
+            <select id="iClosurePreScore">
+              ${CLOSURE_SCORE_OPTIONS.map((sc,idx)=>`<option value="${idx===0?'':escHtml(sc)}" ${sc==='1'?'selected':''}>${escHtml(sc)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="fg">
+            <label>服務介入「後」分數(1~10)</label>
+            <select id="iClosurePostScore">
+              ${CLOSURE_SCORE_OPTIONS.map((sc,idx)=>`<option value="${idx===0?'':escHtml(sc)}" ${sc==='8'?'selected':''}>${escHtml(sc)}</option>`).join('')}
+            </select>
+          </div>
         </div>
-        <div class="fg" style="margin-top:8px"><label>短期目標評值說明</label><textarea id="iShortNote" rows="2" placeholder="達成情況說明..."></textarea></div>
       </div>
-      <div>
-        <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:7px">長期目標達成率</div>
-        <div style="display:flex;align-items:center;gap:9px">
-          <input type="range" id="iLongPct" min="0" max="100" value="${p.longGoal?.prog||0}" style="flex:1;accent-color:var(--gold)" oninput="document.getElementById('iLongPctV').textContent=this.value+'%'">
-          <span id="iLongPctV" style="font-size:16px;font-weight:900;color:var(--gold);min-width:40px">${p.longGoal?.prog||0}%</span>
+    </div>
+
+    <!-- 2. 服務成果（對齊表單框框與選項選單） -->
+    <div style="border:1.5px solid #93c5fd;border-radius:10px;overflow:hidden;margin-bottom:14px;background:#fff">
+      <div style="background:#e8f0fb;padding:8px 14px;font-size:12px;font-weight:700;color:var(--navy)">
+        ■ 服務成果
+      </div>
+      <div style="padding:12px 14px">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+          <div class="fg">
+            <label>* 類型</label>
+            <select id="iClosureOutcomeType">
+              <option value="結案" selected>結案</option>
+              <option value="階段評估">階段評估</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>* 實際服務次數</label>
+            <input type="number" id="iClosureActualCount" min="0" value="${totalSess}" placeholder="請輸入實際服務次數">
+          </div>
+          <div class="fg">
+            <label>* 最後一次服務日期</label>
+            <input type="date" id="iClosureDate" value="${escHtml(lastDate)}">
+          </div>
         </div>
-        <div class="fg" style="margin-top:8px"><label>長期目標評值說明</label><textarea id="iLongNote" rows="2" placeholder="達成情況說明..."></textarea></div>
+
+        <div class="fg" style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+            <label style="margin:0">* 個案於服務期滿之活動表現情形</label>
+            <select onchange="fillClosureFuncFromTemplate(this)" style="padding:4px 8px;font-size:12px;border-radius:6px;border:1px solid var(--border);background:#f8fafc">
+              <option value="">--- 常用表現說明選單（可點選帶入）---</option>
+              <option value="個案於本階段長照服務期間，針對肢體活動與日常生活功能進行訓練，配合度良好，活動表現逐步提升。">一般活動表現逐步提升</option>
+              <option value="個案於本階段長照服務期間，經由轉移位與步態訓練，上下床及室內行走安全性與穩定度改善。">移位與步態安全性改善</option>
+              <option value="個案及主要照顧者已熟悉居家復能訓練與安全照護技巧，可於日常生活中持續執行。">家屬與個案已掌握居家照護技巧</option>
+            </select>
+          </div>
+          <textarea id="iFuncStatus" rows="3" placeholder="請填寫個案於服務期滿之活動表現情形..."></textarea>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+          <div class="fg">
+            <label>* 結案原因</label>
+            <select id="iReason">
+              ${CLOSURE_REASON_OPTIONS.map(r=>`<option value="${escHtml(r.val)}">${escHtml(r.label)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="fg">
+            <label>復健成效摘要選單／補充</label>
+            <select onchange="fillClosureOutcomeFromTemplate(this)">
+              <option value="">--- 成效摘要選單（可點選帶入）---</option>
+              <option value="完成階段復能訓練目標，功能表現與居家參與度皆有明顯進步。">完成階段復能訓練目標</option>
+              <option value="服務期間活動能力維持穩定，照顧者負荷減輕。">活動能力維持穩定、照顧者負荷減輕</option>
+              <option value="依個案現況與需求完成階段性結案，建議持續維持居家練習。">階段性結案、建議持續居家練習</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fg" style="margin-bottom:12px">
+          <label>復健成效摘要</label>
+          <textarea id="iOutcome" rows="2" placeholder="具體說明復健期間達成的主要成效與改善幅度..."></textarea>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+          <div class="fg">
+            <label>短期目標達成率（%）</label>
+            <input type="number" id="iShortPct" min="0" max="100" value="${p.shortGoal?.prog||0}">
+          </div>
+          <div class="fg">
+            <label>長期目標達成率（%）</label>
+            <input type="number" id="iLongPct" min="0" max="100" value="${p.longGoal?.prog||0}">
+          </div>
+        </div>
+
+        <div class="fg" style="margin-bottom:6px">
+          <label>後續建議</label>
+          <input id="iFollowup" placeholder="居家運動計畫、回診建議...">
+        </div>
       </div>
     </div>
-    <div class="fg" style="margin-bottom:12px"><label>結案時功能狀態評估</label><textarea id="iFuncStatus" rows="3" placeholder="描述目前功能狀態、ADL能力（與入案時比較）..."></textarea></div>
-    <div class="fg" style="margin-bottom:12px"><label>復健成效摘要</label><textarea id="iOutcome" rows="3" placeholder="具體說明復健期間達成的主要成效與改善幅度..."></textarea></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-      <div class="fg"><label>結案原因</label><select id="iReason"><option value="goal">🎯 目標達成結案</option><option value="transfer">🏥 轉介其他機構</option><option value="selfstop">🙋 個案/家屬要求停止</option><option value="condition">📋 病情變化</option><option value="other">其他</option></select></div>
-      <div class="fg"><label>結案日期</label><input type="date" id="iClosureDate" value="${new Date().toISOString().split('T')[0]}"></div>
-    </div>
-    <div class="fg" style="margin-bottom:14px"><label>後續建議</label><textarea id="iFollowup" rows="2" placeholder="居家運動計畫、回診建議..."></textarea></div>
-    <div style="display:flex;justify-content:flex-end"><button class="btn btn-purple" onclick="saveInlineClosure()">📤 提交結案紀錄</button></div>`;
+
+    <div style="display:flex;justify-content:flex-end">
+      <button type="button" class="btn btn-purple" onclick="saveInlineClosure()">📤 提交結案紀錄</button>
+    </div>`;
 }
 
 // ─── MY HISTORY ───
@@ -3689,9 +3805,19 @@ function saveInlineSess(){saveSess('inline');}
 function saveInlineClosure(){
   const patId=addSessPatId;
   if(!patId){alert('請選擇個案');return;}
-  const funcStatus=document.getElementById('iFuncStatus').value.trim();
-  const outcome=document.getElementById('iOutcome').value.trim();
-  if(!funcStatus||!outcome){alert('請填寫功能狀態評估與復健成效摘要');return;}
+  const funcStatus=(document.getElementById('iFuncStatus')?.value||'').trim();
+  const rawOutcome=(document.getElementById('iOutcome')?.value||'').trim();
+  const goalItem=(document.getElementById('iClosureGoalItem')?.value || document.getElementById('iClosureGoalMenu')?.value || '').trim();
+  const targetSel=(document.getElementById('iClosureTarget')?.value||'').trim();
+  const targetOther=(document.getElementById('iClosureTargetOther')?.value||'').trim();
+  const targetVal = targetSel === '其他' && targetOther ? targetOther : targetSel;
+  const preScore=(document.getElementById('iClosurePreScore')?.value||'').trim();
+  const postScore=(document.getElementById('iClosurePostScore')?.value||'').trim();
+  const actualCount=document.getElementById('iClosureActualCount')?.value;
+  const outcomeType=(document.getElementById('iClosureOutcomeType')?.value||'結案').trim();
+  const outcome = rawOutcome || (goalItem ? `訓練目標：${goalItem}（前測：${preScore||'—'} → 後測：${postScore||'—'}）` : '');
+
+  if(!funcStatus||!outcome){alert('請填寫活動表現情形與復健成效摘要');return;}
   const allS=getSess(patId);
   sessions.push({
     id:Date.now(),patId,staffId:currentUser?.id||1,
@@ -3699,13 +3825,16 @@ function saveInlineClosure(){
     startTime:'',endTime:'',sessNo:allS.length+1,type:'closure',items:[],
     note:'',nextPlan:'',status:'pending',comment:'',
     closureData:{
-      shortPct:parseInt(document.getElementById('iShortPct').value)||0,
-      longPct:parseInt(document.getElementById('iLongPct').value)||0,
-      shortNote:document.getElementById('iShortNote').value,
-      longNote:document.getElementById('iLongNote').value,
+      shortPct:parseInt(document.getElementById('iShortPct')?.value)||0,
+      longPct:parseInt(document.getElementById('iLongPct')?.value)||0,
+      shortNote:goalItem ? `目標：${goalItem}（對象：${targetVal||'—'}）` : '',
+      longNote:(preScore || postScore) ? `分數：前 ${preScore||'—'} → 後 ${postScore||'—'}` : '',
       funcStatus,outcome,
-      followup:document.getElementById('iFollowup').value,
+      followup:(document.getElementById('iFollowup')?.value||'').trim(),
       reason:document.getElementById('iReason').value,
+      goalItem, targetVal, preScore, postScore,
+      actualCount: actualCount !== '' && actualCount !== undefined ? Number(actualCount) : null,
+      outcomeType
     }
   });
   dbInsertSession(sessions[sessions.length-1]);
