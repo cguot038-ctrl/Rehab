@@ -2058,7 +2058,7 @@ function rdPatDetail(){
       ${(p.firstFree&&p.firstFree!=='no')?`<div class="det-row"><span class="det-lbl">第一次免付費</span><span class="det-val" style="color:var(--green);font-weight:700">${({'no':'否','yes':'是（免付費）','used':'已使用'})[p.firstFree]||escHtml(p.firstFree)}</span></div>`:''}
       ${p.aa05==='yes'?`<div class="det-row"><span class="det-lbl">AA05心智障礙加計</span><span class="det-val" style="color:#553c9a;font-weight:700">✅ 符合加計</span></div>`:''}
       ${p.aa09==='yes'?`<div class="det-row"><span class="det-lbl">AA09假日服務加計</span><span class="det-val" style="color:#92400e;font-weight:700">✅ 符合加計</span></div>`:''}
-      ${p.mgmtGoal?.text?`<div class="det-row" style="flex-direction:column;gap:4px"><span class="det-lbl">個管師目標</span><span class="text-sm" style="line-height:1.6;color:var(--navy-mid);font-weight:600">${escHtml(p.mgmtGoal.text)}</span>${p.mgmtGoal.startDate||p.mgmtGoal.endDate?`<span class="text-sm text-muted">📅 ${escHtml(p.mgmtGoal.startDate||'')}${p.mgmtGoal.endDate?' → '+escHtml(p.mgmtGoal.endDate):''}</span>`:''}
+      ${p.mgmtGoal?.text?`<div class="det-row" style="flex-direction:column;gap:4px"><span class="det-lbl">個管師目標</span><span class="text-sm" style="line-height:1.6;color:var(--navy-mid);font-weight:600">${escHtml(p.mgmtGoal.text)}</span>${p.mgmtGoal.startDate||p.mgmtGoal.endDate?`<span class="text-sm text-muted">📅 期程：${escHtml(p.mgmtGoal.startDate||'')}${p.mgmtGoal.endDate?' → '+escHtml(p.mgmtGoal.endDate):''}</span>`:''}${p.mgmtGoal.periodChangedNotice?`<div style="background:var(--gold-pale);border:1px solid var(--gold-light);color:#744210;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:700;margin-top:4px">🔔 ${escHtml(p.mgmtGoal.periodChangedNotice)}</div>`:''}
       </div>`:''}
     </div>`;
   rdGoals(p);
@@ -2713,17 +2713,36 @@ function copyMonthlyChecklistToClipboard(){
   }
 }
 
+let _chkExpanded = false;
+let _rosterExpanded = false;
+function toggleMonthlyChecklistCollapse(){
+  _chkExpanded = !_chkExpanded;
+  const body = document.getElementById('monthlyChecklistBody');
+  const icon = document.getElementById('monthlyChecklistToggleIcon');
+  if(body) body.style.display = _chkExpanded ? '' : 'none';
+  if(icon) icon.textContent = _chkExpanded ? '▲ 收合' : '▼ 展開';
+}
+function toggleRosterCollapse(){
+  _rosterExpanded = !_rosterExpanded;
+  const body = document.getElementById('caseRosterBody');
+  const icon = document.getElementById('caseRosterToggleIcon');
+  if(body) body.style.display = _rosterExpanded ? '' : 'none';
+  if(icon) icon.textContent = _rosterExpanded ? '▲ 收合' : '▼ 展開';
+}
+
 function renderTherapistMonthlyChecklist(){
   const box = document.getElementById('therapistMonthlyChecklist');
   if(!box) return;
   const myId = String(currentUser?.id || '');
-  const mine = patients.filter(p => !p.closed && String(p.assignedTo) === myId);
+  const allAssigned = patients.filter(p => String(p.assignedTo) === myId);
+  const activeCases = allAssigned.filter(p => !p.closed);
+  const closedCases = allAssigned.filter(p => !!p.closed);
   const today = new Date();
   const day = today.getDate();
   const ym = today.toISOString().substring(0,7);
   const chkMap = getMonthlyCheckedMap(ym);
 
-  if(!mine.length){
+  if(!allAssigned.length){
     box.innerHTML = '';
     return;
   }
@@ -2731,10 +2750,9 @@ function renderTherapistMonthlyChecklist(){
   let doneCount = 0;
   let unuploadedCount = 0;
 
-  const rowsHtml = mine.map(p => {
+  const rowsHtml = activeCases.map(p => {
     const monthSess = sessions.filter(s => s.patId === p.id && s.type === 'normal' && s.status !== 'rejected' && (s.date||'').startsWith(ym));
     const draft = getSessDraft(p.id);
-    // 若本月已有上傳紀錄，預設自動勾選（老師也可手動勾選確認）
     const isChecked = (chkMap[p.id] !== undefined) ? !!chkMap[p.id] : (monthSess.length > 0);
     if(isChecked) doneCount++;
     if(monthSess.length === 0) unuploadedCount++;
@@ -2760,31 +2778,62 @@ function renderTherapistMonthlyChecklist(){
     </div>`;
   }).join('');
 
-  // 每月 30 號（及 28~31 號月底期間）若仍有未上傳或未勾選個案，顯示醒目提醒
   const isMonthEnd = day >= 28;
-  const urgentBanner = (isMonthEnd && (unuploadedCount > 0 || doneCount < mine.length))
+  const urgentBanner = (isMonthEnd && (unuploadedCount > 0 || doneCount < activeCases.length))
     ? `<div style="background:var(--rose-pale);border:1.5px solid var(--rose-light);border-radius:8px;padding:10px 13px;margin-bottom:10px;font-size:13px;font-weight:700;color:var(--rose);display:flex;align-items:center;gap:8px">
         <span style="font-size:18px">🚨</span>
-        <div>月底（${today.getMonth()+1}月${day}日）提醒：您還有 <u>${mine.length - doneCount}</u> 位尚未結案個案未完成本月紀錄上傳與勾選！請盡快補齊並回傳明細給行政。</div>
+        <div>月底（${today.getMonth()+1}月${day}日）提醒：您還有 <u>${activeCases.length - doneCount}</u> 位尚未結案個案未完成本月紀錄上傳與勾選！請盡快補齊並回傳明細給行政。</div>
       </div>`
     : '';
 
-  box.innerHTML = `
-    <div class="card" style="margin-bottom:16px;border:1.5px solid ${isMonthEnd && unuploadedCount>0 ? 'var(--rose-light)' : 'var(--navy-light)'}">
-      <div class="card-h" style="background:${isMonthEnd && unuploadedCount>0 ? 'var(--rose-pale)' : 'var(--navy-pale)'};flex-wrap:wrap;gap:8px">
+  const checklistCard = activeCases.length ? `
+    <div class="card" style="margin-bottom:12px;border:1.5px solid ${isMonthEnd && unuploadedCount>0 ? 'var(--rose-light)' : 'var(--navy-light)'}">
+      <div class="card-h" onclick="toggleMonthlyChecklistCollapse()" style="background:${isMonthEnd && unuploadedCount>0 ? 'var(--rose-pale)' : 'var(--navy-pale)'};flex-wrap:wrap;gap:8px;cursor:pointer">
         <div>
-          <div class="card-t" style="color:var(--navy)">📋 ${ym} 尚未結案個案紀錄檢核表（已確認 ${doneCount} / ${mine.length} 位）</div>
+          <div class="card-t" style="color:var(--navy)">📋 ${ym} 尚未結案個案紀錄檢核表（已確認 ${doneCount} / ${activeCases.length} 位）</div>
           <div style="font-size:11px;color:var(--muted);margin-top:2px">本月紀錄已上傳完成請打勾，方便檢視漏掉的個案並一鍵複製回傳給行政</div>
         </div>
-        <button type="button" class="btn btn-navy btn-sm" onclick="copyMonthlyChecklistToClipboard()">📋 複製明細回傳行政</button>
+        <div style="display:flex;align-items:center;gap:8px" onclick="event.stopPropagation()">
+          <button type="button" class="btn btn-navy btn-sm" onclick="copyMonthlyChecklistToClipboard()">📋 複製明細回傳行政</button>
+          <button type="button" class="btn btn-outline btn-sm" id="monthlyChecklistToggleIcon" onclick="toggleMonthlyChecklistCollapse()">${_chkExpanded?'▲ 收合':'▼ 展開'}</button>
+        </div>
       </div>
-      <div class="card-b" style="padding:12px 14px">
+      <div class="card-b" id="monthlyChecklistBody" style="padding:12px 14px;display:${_chkExpanded?'':'none'}">
         ${urgentBanner}
         <div style="display:flex;flex-direction:column;gap:7px">
           ${rowsHtml}
         </div>
       </div>
+    </div>` : '';
+
+  const rosterCard = `
+    <div class="card" style="margin-bottom:16px;border:1.5px solid var(--border)">
+      <div class="card-h" onclick="toggleRosterCollapse()" style="background:#f8fafc;flex-wrap:wrap;gap:8px;cursor:pointer">
+        <div>
+          <div class="card-t" style="color:var(--ink)">👥 歷程個案名冊（尚未結案 ${activeCases.length} 人 · 過去結案 ${closedCases.length} 人）</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">方便快速檢視目前服務中與過去已結案的個案人數及名單</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="badge bk-teal">尚未結案 ${activeCases.length} 人</span>
+          <span class="badge bk-green">過去結案 ${closedCases.length} 人</span>
+          <span class="btn btn-outline btn-xs" id="caseRosterToggleIcon">${_rosterExpanded?'▲ 收合':'▼ 展開'}</span>
+        </div>
+      </div>
+      <div class="card-b" id="caseRosterBody" style="padding:12px 14px;display:${_rosterExpanded?'':'none'}">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div style="background:#f0fdfa;border:1px solid var(--teal-light);border-radius:8px;padding:10px 12px">
+            <div style="font-size:12px;font-weight:700;color:var(--teal);margin-bottom:6px">📌 尚未結案個案（${activeCases.length} 人）</div>
+            ${activeCases.length ? activeCases.map(p => `<div style="font-size:12px;padding:3px 0;border-bottom:1px dashed #cbd5e1">• <b>${escHtml(p.name)}</b> <span style="color:var(--muted)">${p.district?'('+escHtml(p.district)+')':''}</span></div>`).join('') : '<div style="font-size:12px;color:var(--muted)">目前無尚未結案個案</div>'}
+          </div>
+          <div style="background:#f0fff4;border:1px solid var(--green-light);border-radius:8px;padding:10px 12px">
+            <div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:6px">🏁 過去已結案個案（${closedCases.length} 人）</div>
+            ${closedCases.length ? closedCases.map(p => `<div style="font-size:12px;padding:3px 0;border-bottom:1px dashed #cbd5e1">• <b>${escHtml(p.name)}</b> <span style="color:var(--muted)">${p.closure?.date?'(結案：'+escHtml(p.closure.date)+')':''}</span></div>`).join('') : '<div style="font-size:12px;color:var(--muted)">目前無過去結案個案</div>'}
+          </div>
+        </div>
+      </div>
     </div>`;
+
+  box.innerHTML = checklistCard + rosterCard;
 }
 
 async function rdMyCases(){
@@ -2817,7 +2866,14 @@ async function rdMyCases(){
   if(nameEl) nameEl.textContent = (me?.name || '我') + ' 的個案';
   if(subEl) subEl.textContent = (me?.jobRole || '') + ' · 以下為您負責照護的個案';
 
-  let html = '<div id="therapistMonthlyChecklist"></div>';
+  const changedPeriodPats = mine.filter(p => p.mgmtGoal?.periodChangedNotice);
+  const periodAlertHtml = changedPeriodPats.length
+    ? `<div style="background:var(--gold-pale);border:1.5px solid var(--gold-light);border-radius:10px;padding:11px 15px;margin-bottom:14px;font-size:12px;color:#744210">
+        <div style="font-weight:700;margin-bottom:4px">🔔 行政端期程變更提醒</div>
+        ${changedPeriodPats.map(p => `<div style="margin-top:2px">• <b>${escHtml(p.name)}</b>：${escHtml(p.mgmtGoal.periodChangedNotice)}</div>`).join('')}
+      </div>`
+    : '';
+  let html = periodAlertHtml + '<div id="therapistMonthlyChecklist"></div>';
   if(mine.length > 0) {
     mine.forEach(p => {
       const ls = sessions.filter(s => s.patId === p.id).sort((a,b) => b.date.localeCompare(a.date))[0];
@@ -3254,46 +3310,110 @@ function renderInlineClosureForm(pid){
 }
 
 // ─── MY HISTORY ───
+const _histExpandedPats = {};
+function toggleMyHistPat(patKey){
+  _histExpandedPats[patKey] = !_histExpandedPats[patKey];
+  const bodyEl = document.getElementById('mhp-' + patKey);
+  const arrowEl = document.getElementById('mhpa-' + patKey);
+  if(bodyEl) bodyEl.style.display = _histExpandedPats[patKey] ? '' : 'none';
+  if(arrowEl) arrowEl.style.transform = _histExpandedPats[patKey] ? 'rotate(180deg)' : '';
+}
+
+function renderSingleMyHistItem(s){
+  const p = gP(s.patId);
+  const allS = getSess(s.patId);
+  const idx = allS.findIndex(x => x.id === s.id);
+  const prev = idx > 0 ? allS[idx - 1] : null;
+  if(s.status === 'rejected'){
+    return `<div style="margin-bottom:14px">
+      <div class="rej-banner">
+        <div class="rej-banner-title"><span>❌</span> 紀錄已被退回 — ${escHtml(p?.name||'')} ${s.type==='closure'?'結案紀錄':'第'+s.sessNo+'次'}（${escHtml(s.date)}）</div>
+        ${s.comment?`<div class="rej-banner-comment">💬 <strong>主管意見：</strong>${escHtml(s.comment)}</div>`:'<div class="rej-banner-comment" style="color:var(--muted)">主管未留下意見</div>'}
+        <button class="rej-edit-btn" onclick="openEditSess(${s.id})">✏️ 修改此紀錄並重新提交</button>
+      </div>
+      ${buildSessCard(s, prev, false)}
+    </div>`;
+  }
+  return `<div style="margin-bottom:12px">${buildSessCard(s, prev, false)}</div>`;
+}
+
 function rdMyHistory(){
-  const myId=Number(currentUser?.id);
-  const mine=sessions.filter(s=>Number(s.staffId)===myId);
-  const el=document.getElementById('myHistoryList');
-  // Update rejected badge
+  const myId = Number(currentUser?.id);
+  const mine = sessions.filter(s => Number(s.staffId) === myId);
+  const el = document.getElementById('myHistoryList');
   updRejBadge();
-  if(!mine.length){el.innerHTML=`<div class="empty"><div class="empty-icon">📝</div><div class="empty-msg">尚未填寫任何紀錄</div></div>`;return;}
-  // Sort: rejected first, then pending, then approved; within each group newest first
+  if(!mine.length){
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📝</div><div class="empty-msg">尚未填寫任何紀錄</div></div>`;
+    return;
+  }
+
   const order = {rejected:0, pending:1, approved:2};
-  const sorted = [...mine].sort((a,b)=>{
+  const sorted = [...mine].sort((a,b) => {
     const od = (order[a.status]??3) - (order[b.status]??3);
-    if(od!==0) return od;
+    if(od !== 0) return od;
     return b.date.localeCompare(a.date);
   });
-  const rejected = sorted.filter(s=>s.status==='rejected');
-  const others = sorted.filter(s=>s.status!=='rejected');
+
+  const rejected = sorted.filter(s => s.status === 'rejected');
   let html = '';
   if(rejected.length){
     html += `<div style="background:var(--rose-pale);border:1.5px solid var(--rose-light);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px">
       <span style="font-size:22px">❌</span>
       <div><div style="font-size:13px;font-weight:700;color:var(--rose)">有 ${rejected.length} 筆紀錄被退回，請修改後重新提交</div>
-      <div style="font-size:12px;color:var(--muted);margin-top:2px">已退回的紀錄會顯示在最上方，請查看主管意見後修改</div></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">點開對應個案可查看退回意見並修改重送</div></div>
     </div>`;
   }
-  [...rejected, ...others].forEach(s=>{
-    const p=gP(s.patId);
-    const allS=getSess(s.patId);const idx=allS.findIndex(x=>x.id===s.id);const prev=idx>0?allS[idx-1]:null;
-    if(s.status==='rejected'){
-      html+=`<div style="margin-bottom:16px">
-        <div class="rej-banner">
-          <div class="rej-banner-title"><span>❌</span> 紀錄已被退回 — ${p?.name} 第${s.sessNo}次（${s.date}）</div>
-          ${s.comment?`<div class="rej-banner-comment">💬 <strong>主管意見：</strong>${s.comment}</div>`:'<div class="rej-banner-comment" style="color:var(--muted)">主管未留下意見</div>'}
-          <button class="rej-edit-btn" onclick="openEditSess(${s.id})">✏️ 修改此紀錄並重新提交</button>
-        </div>
-        ${buildSessCard(s,prev,false)}
-      </div>`;
-    } else {
-      html+=`<div style="margin-bottom:14px"><div style="font-size:13px;font-weight:700;margin-bottom:6px">${p?.name}</div>${buildSessCard(s,prev,false)}</div>`;
+
+  // Group by patient and separate normal sessions vs closure records
+  const grouped = {};
+  sorted.forEach(s => {
+    const key = String(s.patId || 'unknown');
+    if(!grouped[key]){
+      grouped[key] = { p: gP(s.patId), normal: [], closure: [] };
     }
+    if(s.type === 'closure') grouped[key].closure.push(s);
+    else grouped[key].normal.push(s);
   });
+
+  Object.entries(grouped).forEach(([patKey, grp]) => {
+    const safeKey = escHtml(patKey.replace(/[^a-zA-Z0-9_-]/g, '_'));
+    const pName = escHtml(grp.p?.name || '未命名個案');
+    const rejCount = [...grp.normal, ...grp.closure].filter(x => x.status === 'rejected').length;
+    const pendCount = [...grp.normal, ...grp.closure].filter(x => x.status === 'pending').length;
+    const isOpen = _histExpandedPats[safeKey] === true;
+
+    html += `<div class="card" style="margin-bottom:12px;overflow:hidden">
+      <div onclick="toggleMyHistPat('${safeKey}')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;background:var(--white);cursor:pointer;border-bottom:${isOpen?'1px solid var(--border)':'none'};flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="width:34px;height:34px;border-radius:9px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px">${pName.charAt(0)||'?'}</div>
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--ink)">${pName}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">
+              一般服務紀錄 ${grp.normal.length} 筆 · 結案紀錄 ${grp.closure.length} 筆
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          ${rejCount ? `<span class="badge bk-rose">❌ 退回 ${rejCount}</span>` : ''}
+          ${pendCount ? `<span class="badge bk-gold">⏳ 待審 ${pendCount}</span>` : ''}
+          <span class="badge bk-navy">一般 ${grp.normal.length}</span>
+          <span class="badge bk-purple">結案 ${grp.closure.length}</span>
+          <span id="mhpa-${safeKey}" style="font-size:12px;color:var(--muted);margin-left:4px;transition:transform .2s;transform:${isOpen?'rotate(180deg)':''}">▼ 展開／收合</span>
+        </div>
+      </div>
+      <div id="mhp-${safeKey}" style="display:${isOpen?'':'none'};padding:14px 18px;background:#fafbfd">
+        <div style="margin-bottom:14px">
+          <div style="font-size:12px;font-weight:700;color:var(--navy-mid);background:var(--navy-pale);padding:7px 12px;border-radius:8px;margin-bottom:10px">📋 一般服務紀錄（${grp.normal.length} 筆）</div>
+          ${grp.normal.length ? grp.normal.map(renderSingleMyHistItem).join('') : '<div style="font-size:12px;color:var(--muted);padding:6px 4px">尚無一般服務紀錄</div>'}
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--purple);background:var(--purple-pale);padding:7px 12px;border-radius:8px;margin-bottom:10px">🏁 結案紀錄（${grp.closure.length} 筆）</div>
+          ${grp.closure.length ? grp.closure.map(renderSingleMyHistItem).join('') : '<div style="font-size:12px;color:var(--muted);padding:6px 4px">尚無結案紀錄</div>'}
+        </div>
+      </div>
+    </div>`;
+  });
+
   el.innerHTML = html;
 }
 
@@ -4953,7 +5073,19 @@ async function saveEditPatient(){
   p.aa05 = document.getElementById('epAA05').value||'no';
   p.aa09 = document.getElementById('epAA09').value||'no';
   const mgmtText = document.getElementById('epMgmtGoal').value.trim();
-  p.mgmtGoal = mgmtText ? {text:mgmtText, startDate:document.getElementById('epMgmtStart').value, endDate:document.getElementById('epMgmtEnd').value} : null;
+  const nextStart = document.getElementById('epMgmtStart').value;
+  const nextEnd = document.getElementById('epMgmtEnd').value;
+  const prevStart = p.mgmtGoal?.startDate || '';
+  const prevEnd = p.mgmtGoal?.endDate || '';
+  const periodChanged = (currentUser?.role === 'mgr') && (prevStart !== nextStart || prevEnd !== nextEnd);
+  p.mgmtGoal = mgmtText ? {
+    text: mgmtText,
+    startDate: nextStart,
+    endDate: nextEnd,
+    periodChangedNotice: periodChanged
+      ? `行政端已更改期程（${prevStart||'未設定'} → ${prevEnd||'未設定'} 改為 ${nextStart||'未設定'} → ${nextEnd||'未設定'}）`
+      : (p.mgmtGoal?.periodChangedNotice || '')
+  } : null;
   await dbSavePatient(p);
   cm('mEditPat');
   rdMgrPats();
