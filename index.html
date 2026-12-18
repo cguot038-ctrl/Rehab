@@ -1093,11 +1093,11 @@ tbody tr:hover td{background:#fafbfd;}
           <div class="fg" style="margin-bottom:10px">
             <label>復能目標達成情形 *</label>
             <select id="sessCGoalStatus">
-              <option value="1">1. 尚未滿服務組數</option>
-              <option value="2">2. 滿服務組數且已達復能目標</option>
-              <option value="3">3. 滿服務組數但尚未達復能目標</option>
-              <option value="4">4. 未滿服務組數已結案，且已達復能目標</option>
-              <option value="5">5. 未滿服務組數已結案，但未達復能目標</option>
+              <option value="1">尚未滿1照顧組合之次數</option>
+              <option value="2">已滿1照顧組合之次數,且已達目標</option>
+              <option value="3">已滿1照顧組合之次數,但尚未達目標</option>
+              <option value="4">未滿1照顧組合之次數,且已達目標</option>
+              <option value="5">未滿1照顧組合之次數,但尚未達目標</option>
             </select>
           </div>
           <div class="fg" style="margin-bottom:10px">
@@ -1219,11 +1219,11 @@ tbody tr:hover td{background:#fafbfd;}
           <div class="fg" style="margin-bottom:10px">
             <label>復能目標達成情形 *</label>
             <select id="editSessCGoalStatus">
-              <option value="1">1. 尚未滿服務組數</option>
-              <option value="2">2. 滿服務組數且已達復能目標</option>
-              <option value="3">3. 滿服務組數但尚未達復能目標</option>
-              <option value="4">4. 未滿服務組數已結案，且已達復能目標</option>
-              <option value="5">5. 未滿服務組數已結案，但未達復能目標</option>
+              <option value="1">尚未滿1照顧組合之次數</option>
+              <option value="2">已滿1照顧組合之次數,且已達目標</option>
+              <option value="3">已滿1照顧組合之次數,但尚未達目標</option>
+              <option value="4">未滿1照顧組合之次數,且已達目標</option>
+              <option value="5">未滿1照顧組合之次數,但尚未達目標</option>
             </select>
           </div>
           <div class="fg" style="margin-bottom:10px"><label>復能目標 *</label><textarea id="editSessCGoal" rows="2"></textarea></div>
@@ -2327,7 +2327,7 @@ function buildSessCard(s,prev,showApprBtn){
     ${s.cCode?`<div style="margin-top:10px;background:#f0f7ff;border:1.5px solid #bcd;border-radius:8px;padding:10px 13px">
       <div style="font-size:10px;font-weight:700;color:var(--navy);letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px">📋 C碼申報紀錄</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:12px;line-height:1.6">
-        ${s.cCode.goalStatus?`<div style="grid-column:span 2"><span style="color:var(--muted)">目標達成情形：</span><b>${escHtml({1:'1.尚未滿組數',2:'2.滿且達標',3:'3.滿未達標',4:'4.結案達標',5:'5.結案未達標'}[s.cCode.goalStatus]||s.cCode.goalStatus)}</b>${s.cCode.noAA09?` <span style="font-size:11px;color:var(--muted)">&nbsp;不申報AA09：${s.cCode.noAA09==='yes'?'是':'否'}</span>`:''}</div>`:''}
+        ${s.cCode.goalStatus?`<div style="grid-column:span 2"><span style="color:var(--muted)">目標達成情形：</span><b>${escHtml({1:'尚未滿1照顧組合之次數',2:'已滿1照顧組合之次數,且已達目標',3:'已滿1照顧組合之次數,但尚未達目標',4:'未滿1照顧組合之次數,且已達目標',5:'未滿1照顧組合之次數,但尚未達目標'}[s.cCode.goalStatus]||s.cCode.goalStatus)}</b>${s.cCode.noAA09?` <span style="font-size:11px;color:var(--muted)">&nbsp;不申報AA09：${s.cCode.noAA09==='yes'?'是':'否'}</span>`:''}</div>`:''}
         ${s.cCode.goal?`<div style="grid-column:span 2"><span style="color:var(--muted)">復能目標：</span><b>${escHtml(s.cCode.goal)}</b></div>`:''}
         ${s.cCode.target?`<div><span style="color:var(--muted)">指導對象：</span><b>${escHtml(s.cCode.target)}</b></div>`:''}
         ${s.cCode.content?`<div style="grid-column:span 2"><span style="color:var(--muted)">服務內容：</span><b>${escHtml(s.cCode.content)}</b></div>`:''}
@@ -3537,11 +3537,11 @@ function renderInlineNormalForm(pid){
         <div class="fg" style="margin-bottom:10px">
           <label>復能目標達成情形 *</label>
           <select id="iCGoalStatus" onchange="triggerAutoDraft('i')" style="padding:8px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;font-size:13px;background:#fff;width:100%">
-            <option value="1">1. 尚未滿服務組數</option>
-            <option value="2">2. 滿服務組數且已達復能目標</option>
-            <option value="3">3. 滿服務組數但尚未達復能目標</option>
-            <option value="4">4. 未滿服務組數已結案，且已達復能目標</option>
-            <option value="5">5. 未滿服務組數已結案，但未達復能目標</option>
+            <option value="1">尚未滿1照顧組合之次數</option>
+            <option value="2">已滿1照顧組合之次數,且已達目標</option>
+            <option value="3">已滿1照顧組合之次數,但尚未達目標</option>
+            <option value="4">未滿1照顧組合之次數,且已達目標</option>
+            <option value="5">未滿1照顧組合之次數,但尚未達目標</option>
           </select>
         </div>
 
@@ -5379,31 +5379,157 @@ function buildCsmsRows(year, month, staffFilter) {
   });
 }
 
+let _csmsFilteredSessIds = [];
+let _csmsExcludedKeys = new Set();
+
+function getCsmsRowKey(sessId, code){
+  return `${sessId}::${code}`;
+}
+
+function getFilteredApprovedSessions(year, month, staffFilter){
+  return sessions.filter(s => {
+    if(s.type === 'closure' || s.status !== 'approved') return false;
+    if(year && !s.date.startsWith(year)) return false;
+    if(month !== 'all' && parseInt(s.date.substring(5,7)) !== parseInt(month)) return false;
+    if(staffFilter !== 'all' && s.staffId !== parseInt(staffFilter)) return false;
+    return true;
+  });
+}
+
+function toggleCsmsSelectAll(checked){
+  document.querySelectorAll('.csms-row-cb').forEach(cb => { cb.checked = !!checked; });
+  updateCsmsSelectedCount();
+}
+
+function updateCsmsSelectedCount(){
+  const cbs = [...document.querySelectorAll('.csms-row-cb')];
+  const checked = cbs.filter(cb => cb.checked);
+  const cntEl = document.getElementById('csmsSelCount');
+  if(cntEl) cntEl.textContent = `已勾選 ${checked.length} / ${cbs.length} 筆`;
+  const allCb = document.getElementById('csmsSelectAllCb');
+  if(allCb) allCb.checked = cbs.length > 0 && checked.length === cbs.length;
+}
+
+async function deleteSelectedCsmsRows(){
+  const checkedCbs = [...document.querySelectorAll('.csms-row-cb:checked')];
+  if(!checkedCbs.length){
+    alert('請先勾選要刪除的核銷資料（可單筆勾選或按全選）');
+    return;
+  }
+  if(!confirm(`確定要刪除已勾選的 ${checkedCbs.length} 筆核銷資料嗎？
+
+刪除後將從本次申報清單移除（並同步更新系統紀錄狀態為「已作廢/排除」，避免重複上傳）。`)) return;
+
+  const bySess = {};
+  checkedCbs.forEach(cb => {
+    const sid = Number(cb.dataset.sessId);
+    const code = cb.dataset.code;
+    if(!bySess[sid]) bySess[sid] = [];
+    bySess[sid].push(code);
+  });
+
+  for(const [sidStr, codes] of Object.entries(bySess)){
+    const sid = Number(sidStr);
+    const s = sessions.find(x => Number(x.id) === sid);
+    if(!s) continue;
+    const remaining = (s.items || []).filter(it => !codes.includes(it.code));
+    if(remaining.length === 0){
+      // Mark as voided/excluded so it won't be re-exported
+      s.status = 'voided';
+      s.comment = (s.comment ? s.comment + '；' : '') + '行政已於核銷清單刪除（避免重複上傳）';
+      try{ await sbFetch('sessions?id=eq.' + s.id, 'PATCH', { status: 'voided', comment: s.comment }); }catch(e){}
+    } else {
+      s.items = remaining;
+      try{ await sbFetch('sessions?id=eq.' + s.id, 'PATCH', { items: s.items }); }catch(e){}
+    }
+  }
+  showToast(`🗑️ 已刪除 ${checkedCbs.length} 筆核銷資料，避免重複上傳`, 'green');
+  rdCsmsPreview();
+}
+
 function rdCsmsPreview() {
   const year = document.getElementById('csmsYear').value;
   const month = document.getElementById('csmsMonth').value;
   const staffFilter = document.getElementById('csmsStaff').value;
-  const rows = buildCsmsRows(year, month, staffFilter);
   const area = document.getElementById('csmsPreviewArea');
 
-  if(!rows.length) {
+  const approvedSess = getFilteredApprovedSessions(year, month, staffFilter);
+  const previewRows = [];
+  approvedSess.forEach(sess => {
+    const p = gP(sess.patId);
+    const a = gA(sess.staffId);
+    if(!p || !a) return;
+    const dateStr = toMinguoDate(sess.date);
+    const startH = sess.startTime ? parseInt(sess.startTime.split(':')[0]) : '';
+    const startM = sess.startTime ? parseInt(sess.startTime.split(':')[1]) : 0;
+    const endH = sess.endTime ? parseInt(sess.endTime.split(':')[0]) : '';
+    const endM = sess.endTime ? parseInt(sess.endTime.split(':')[1]) : 0;
+    const fallbackGoal = getAutoRehabGoalText(p, null) || '提升日常生活活動功能與獨立性';
+    const goalStatusLabel = {
+      1:'尚未滿1照顧組合之次數',
+      2:'已滿1照顧組合之次數,且已達目標',
+      3:'已滿1照顧組合之次數,但尚未達目標',
+      4:'未滿1照顧組合之次數,且已達目標',
+      5:'未滿1照顧組合之次數,但尚未達目標'
+    }[Number(sess.cCode?.goalStatus)||1] || '尚未滿1照顧組合之次數';
+
+    (sess.items || []).forEach(item => {
+      previewRows.push({
+        sessId: sess.id,
+        code: item.code,
+        cells: [
+          (p.idNo || '').trim(),
+          dateStr,
+          (item.code || '').trim(),
+          1,
+          1,
+          ['DA01','OT02'].includes(String(item.code||'').toUpperCase()) ? UNIT_PRICE : '',
+          a.idNo || ('⚠️請填'+a.name+'身分證'),
+          startH, startM, endH, endM,
+          (sess.note || '').trim(),
+          goalStatusLabel,
+          (sess.cCode?.goal || fallbackGoal).trim(),
+          (sess.cCode?.target || p.name || '個案本人').trim(),
+          (sess.cCode?.content || item.note || sess.note || '').trim(),
+          (sess.cCode?.advice || sess.nextPlan || '').trim()
+        ]
+      });
+    });
+  });
+
+  if(!previewRows.length) {
     area.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><div style="color:var(--muted)">此期間無已核准的服務紀錄</div></div>';
     return;
   }
 
-  const cols = ['身分證字號','服務日期','服務代碼','類別','數量','單價','服務人員身分證','起始小時','起始分鐘','結束小時','結束分鐘','備註','','','','','','','C碼達成','C碼目標','C碼對象','C碼內容','C碼建議'];
-  const showCols = [0,1,2,3,4,5,6,7,8,9,10,11,18,19,20,21,22];
+  const cols = ['身分證字號','服務日期','服務代碼','類別','數量','單價','服務人員身分證','起始小時','起始分鐘','結束小時','結束分鐘','備註','C碼達成','C碼目標','C碼對象','C碼內容','C碼建議'];
 
   area.innerHTML = `
     <div class="card">
-      <div class="card-h">
-        <div class="card-t">📋 申報預覽 — 共 ${rows.length} 筆（僅顯示主要欄位）</div>
-        <span class="badge bk-green">✅ 已核准紀錄</span>
+      <div class="card-h" style="flex-wrap:wrap;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div class="card-t">📋 申報預覽 — 共 ${previewRows.length} 筆（僅顯示主要欄位）</div>
+          <span class="badge bk-green">✅ 已核准紀錄</span>
+          <span class="badge bk-navy" id="csmsSelCount">已勾選 0 / ${previewRows.length} 筆</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer">
+            <input type="checkbox" id="csmsSelectAllCb" onchange="toggleCsmsSelectAll(this.checked)" style="width:16px;height:16px;accent-color:var(--navy);cursor:pointer">
+            全選
+          </label>
+          <button type="button" class="btn btn-rose btn-sm" onclick="deleteSelectedCsmsRows()">🗑️ 刪除勾選資料</button>
+        </div>
       </div>
       <div style="overflow-x:auto">
         <table class="rpt-tbl">
-          <thead><tr>${showCols.map(i=>`<th>${cols[i]||'欄'+i}</th>`).join('')}</tr></thead>
-          <tbody>${rows.map(row=>`<tr>${showCols.map(i=>`<td style="white-space:nowrap;font-size:12px">${row[i]??''}</td>`).join('')}</tr>`).join('')}</tbody>
+          <thead><tr>
+            <th style="width:42px;text-align:center">選取</th>
+            ${cols.map(c=>`<th>${escHtml(c)}</th>`).join('')}
+          </tr></thead>
+          <tbody>${previewRows.map(r=>`<tr>
+            <td style="text-align:center"><input type="checkbox" class="csms-row-cb" data-sess-id="${escHtml(r.sessId)}" data-code="${escHtml(r.code)}" onchange="updateCsmsSelectedCount()" style="width:16px;height:16px;accent-color:var(--rose);cursor:pointer"></td>
+            ${r.cells.map(v=>`<td style="white-space:nowrap;font-size:12px">${escHtml(v??'')}</td>`).join('')}
+          </tr>`).join('')}</tbody>
         </table>
       </div>
       <div style="padding:12px 18px;font-size:12px;color:var(--rose);background:var(--rose-pale);border-top:1px solid var(--rose-light)">
